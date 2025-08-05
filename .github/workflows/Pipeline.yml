@@ -22,9 +22,18 @@ jobs:
       - name: Deploy to VM
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.AZURE_USER }}@${{ secrets.AZURE_HOST }} "
-            cd movie-recommender || exit 1
+            # If project directory doesn't exist, clone it
+            if [ ! -d movie-recommender ]; then
+              git clone https://github.com/${{ github.repository }} movie-recommender
+            fi
+
+            cd movie-recommender
+
+            # Pull latest changes
             git fetch origin main
             git reset --hard origin/main
-            docker compose build --no-cache
+
+            # Rebuild and restart containers
+            docker compose build
             docker compose up -d
           "
