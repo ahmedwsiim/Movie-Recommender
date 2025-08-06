@@ -1,13 +1,36 @@
-name: Deploy Da Movies
+name: CI/CD - Da Movies
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:  # adds manual deploy button
 
 jobs:
-  deploy:
+  # -------------------
+  # CI Job (runs on push)
+  # -------------------
+  ci:
+    name: Build & Test
     runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Run tests
+        run: |
+          echo "✅ Running tests..."
+          # Example: npm install && npm test
+          # Or pytest, go test, etc.
+
+  # -------------------
+  # CD Job (manual only)
+  # -------------------
+  cd:
+    name: Deploy to Azure VM
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'   # 👈 ensures deploy runs only when manually triggered
 
     steps:
       - name: Checkout code
@@ -22,18 +45,14 @@ jobs:
       - name: Deploy to VM
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.AZURE_USER }}@${{ secrets.AZURE_HOST }} "
-            # If project directory doesn't exist, clone it
             if [ ! -d movie-recommender ]; then
               git clone https://github.com/${{ github.repository }} movie-recommender
             fi
 
             cd movie-recommender
-
-            # Pull latest changes
             git fetch origin main
             git reset --hard origin/main
 
-            # Rebuild and restart containers
             docker compose build
             docker compose up -d
           "
